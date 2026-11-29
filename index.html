@@ -559,11 +559,11 @@ function render(){
   app.innerHTML='<p><b>Comment tu t’appelles ?</b><br><span class="sub">Ton pseudo sera enregistré sur ce téléphone et associé à tes tournées.</span></p><input class="in" id="ps" maxlength="30" placeholder="Prénom ou pseudo" autocomplete="off"><button class="go" id="okp">Commencer</button>';return}
  var id=location.hash.slice(1),t=TOURS.find(function(x){return x.id===id});
  if(SUNSUB&&id!=="suivi"){SUNSUB();SUNSUB=null;SDATA=null;SALL=null}
- if(id!=="suivi")SDAY=null;
+ if(id!=="suivi")SDAY=null;if(id!=="histo")HDAY=null;
  if(id==="histo"){
-  hd.innerHTML='<a class="back" href="#">← Toutes les tournées</a><h1>📅 Mon historique</h1><div class="sub">Tes tournées des derniers jours</div>';
-  var o="",last="";Object.keys(S.hist||{}).map(function(k){return S.hist[k]}).sort(function(a,b){return (b.date+(b.startedAt||"")).localeCompare(a.date+(a.startedAt||""))}).forEach(function(r){if(r.date!==last){last=r.date;o+='<div class="day">'+esc(r.date)+'</div>'}o+=row(r)});
-  app.innerHTML=o||'<div class="sub">Aucune tournée enregistrée pour le moment.</div>';return}
+  hd.innerHTML='<a class="back" href="#">← Toutes les tournées</a><h1>📅 Mon historique</h1><div class="sub">Tes tournées des 90 derniers jours</div>';
+  app.innerHTML='<div style="display:flex;gap:8px;align-items:center;margin:0 0 10px"><div class="sub" id="hlbl" style="flex:1;margin:0"></div><label id="hcal" title="Choisir un jour" style="position:relative;flex:0 0 auto;width:54px;height:46px;border:2px solid var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--card)">📅<input type="date" id="hday" min="'+isoDay(-90)+'" max="'+today()+'" value="'+(HDAY||today())+'" style="position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer"></label></div><div id="hback"></div><div id="hres"></div>';
+  histoPaint();return}
  if(id==="equipe"&&adm()){
   hd.innerHTML='<a class="back" href="#">← Toutes les tournées</a><h1>👥 Équipe et accès</h1><div class="sub">Réservé à l’admin et aux chefs</div>';
   app.innerHTML='<div class="sub">Chargement…</div>';
@@ -814,6 +814,16 @@ function suiviHead(){var h=document.getElementById("sdlbl"),c=document.getElemen
  if(i)i.value=SDAY||today()}
 document.addEventListener("change",function(e){if(!e.target||e.target.id!=="sday")return;var v=e.target.value;SDAY=(v&&v!==today())?v:null;suiviFilter();suiviHead();suiviPaint()});
 document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#stoday")){SDAY=null;suiviFilter();suiviHead();suiviPaint()}});
+var HDAY=null;
+function histoPaint(){var el=document.getElementById("hres"),c=document.getElementById("hcal"),b=document.getElementById("hback"),l=document.getElementById("hlbl"),i=document.getElementById("hday");if(!el)return;
+ var o="",last="";Object.keys(S.hist||{}).map(function(k){return S.hist[k]}).filter(function(r){return !HDAY||r.date===HDAY}).sort(function(a,b){return (b.date+(b.startedAt||"")).localeCompare(a.date+(a.startedAt||""))}).forEach(function(r){if(r.date!==last){last=r.date;o+='<div class="day">'+(HDAY?esc(dLong(r.date)):esc(r.date))+'</div>'}o+=row(r)});
+ el.innerHTML=o||'<div class="sub">'+(HDAY?"Aucune tournée enregistrée ce jour-là.":"Aucune tournée enregistrée pour le moment.")+'</div>';
+ if(l)l.textContent=HDAY?dLong(HDAY):"Touche 📅 pour choisir un jour";
+ if(c){c.style.background=HDAY?"var(--fill)":"var(--card)";c.style.borderColor=HDAY?"var(--fill)":"var(--line)"}
+ if(b)b.innerHTML=HDAY?'<button class="sm" id="htoday" style="margin:0 0 10px">↩︎ Voir tout l’historique</button>':"";
+ if(i)i.value=HDAY||today()}
+document.addEventListener("change",function(e){if(!e.target||e.target.id!=="hday")return;var v=e.target.value;HDAY=v||null;histoPaint()});
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#htoday")){HDAY=null;histoPaint()}});
 function suiviPaint(){var el=document.getElementById("sres"),qi=document.getElementById("sq");if(!el)return;if(!SDATA){el.textContent="Chargement…";return}
  var q=nrm(qi?qi.value.trim():""),ev=[];
  SDATA.forEach(function(r){var tr=TOURS.find(function(x){return x.id===r.tour});Object.keys(r.stops||{}).forEach(function(k){var nm=(r.names&&r.names[k])||(tr&&tr.stops[k-1]?unesc(tr.stops[k-1][0]):"Client "+k);ev.push({at:r.stops[k],client:nm,pseudo:r.pseudo||"",tour:r.tourName||(tr&&tr.name)||""})})});
