@@ -24,6 +24,8 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,s
 #globalMenuBtn{display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 34px);right:12px;z-index:8;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-size:calc(25px * var(--font-scale,1));line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 header{padding-right:64px}
 #globalMenuBtn.dot::after{content:attr(data-n);position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:var(--fill);color:#232a38;border:2px solid var(--bg);font-size:12px;font-weight:800;line-height:18px;text-align:center;box-sizing:border-box}
+.stop.sel{cursor:pointer;outline:2px dashed var(--line);outline-offset:-2px}.stop.selon{outline:3px solid var(--fill);outline-offset:-3px;background:rgba(217,192,0,.15)}.stop.sel .name::before{content:"⬜ "}.stop.selon .name::before{content:"☑️ "}
+#selbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;gap:10px;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:2px solid var(--line)}#selbar button{flex:1;padding-left:6px;padding-right:6px;font-size:15px}
 .nb{display:inline-block;min-width:22px;height:22px;padding:0 6px;margin-left:8px;border-radius:11px;background:var(--fill);color:#232a38;font-size:12px;font-weight:800;line-height:22px;text-align:center;vertical-align:middle;box-sizing:border-box}
 #globalMenu{display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 84px);right:12px;z-index:70;width:min(310px,calc(100vw - 24px));max-height:calc(100dvh - 110px);overflow:auto;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 35px rgba(0,0,0,.25)}
 #globalMenu.open{display:block}#globalMenu a,#globalMenu button.menuitem{display:block;width:100%;padding:12px;text-align:left;text-decoration:none;color:var(--text);background:none;border:0;border-bottom:1px solid var(--line);font:inherit}#globalMenu .menuhead{font-weight:800;padding:8px 10px;color:var(--accent)}#globalMenu label{display:block;padding:12px 8px 4px;font-weight:700}#globalMenu input[type=range]{width:100%;accent-color:var(--fill)}#globalMenu .fontsizeval{text-align:center;color:var(--accent);font-weight:800;padding:4px}
@@ -338,7 +340,7 @@ function dgUpd(){var D=DG;if(!D||!D.on)return;D.card.style.transform="translateY
  ln.style.top=(n<o.length?o[n].getBoundingClientRect().top-6:o[o.length-1].getBoundingClientRect().bottom+3)+"px";
  D.sp=D.cy<130?-14:D.cy>innerHeight-130?14:0}
 function dgEnd(e){var D=DG;if(!D||(e&&e.pointerId!==D.id))return;clearTimeout(D.tm);clearInterval(D.iv);DG=null;var ln=document.getElementById("dl");if(ln)ln.remove();D.card.style.transform="";D.card.classList.remove("lift");if(D.on&&D.to!=null&&D.to!==D.i){if(SHARED&&chief)moveStop(D.t,D.i,D.to);else movePers(D.t,D.i,D.to)}}
-document.addEventListener("pointerdown",function(e){var g=e.target.closest&&e.target.closest(".grip"),t=cur();if(!g||!t)return;
+document.addEventListener("pointerdown",function(e){var g=e.target.closest&&e.target.closest(".grip"),t=cur();if(!g||!t||SEL)return;
  var D=DG={card:g.closest(".stop"),i:+g.dataset.grip,t:t,x:e.clientX,y:e.clientY,y0:e.clientY,cy:e.clientY,on:0,id:e.pointerId,sc:window.scrollY};
  try{g.setPointerCapture(e.pointerId)}catch(x){}
  D.tm=setTimeout(function(){if(DG!==D)return;D.on=1;D.card.classList.add("lift");if(navigator.vibrate)navigator.vibrate(30);D.iv=setInterval(function(){if(D.sp){window.scrollBy(0,D.sp);dgUpd()}},16);dgUpd()},750)});
@@ -559,7 +561,8 @@ function render(){
   app.innerHTML='<p><b>Comment tu t’appelles ?</b><br><span class="sub">Ton pseudo sera enregistré sur ce téléphone et associé à tes tournées.</span></p><input class="in" id="ps" maxlength="30" placeholder="Prénom ou pseudo" autocomplete="off"><button class="go" id="okp">Commencer</button>';return}
  var id=location.hash.slice(1),t=TOURS.find(function(x){return x.id===id});
  if(SUNSUB&&id!=="suivi"){SUNSUB();SUNSUB=null;SDATA=null;SALL=null}
- if(id!=="suivi")SDAY=null;if(id!=="histo")HDAY=null;
+ if(id!=="suivi")SDAY=null;if(id!=="histo")HDAY=null;if(SEL&&id!==SEL.t)SEL=null;
+ setTimeout(selUpd,0);
  if(id==="histo"){
   hd.innerHTML='<a class="back" href="#">← Toutes les tournées</a><h1>📅 Mon historique</h1><div class="sub">Tes tournées des 90 derniers jours</div>';
   app.innerHTML='<div style="display:flex;gap:8px;align-items:center;margin:0 0 10px"><div class="sub" id="hlbl" style="flex:1;margin:0"></div><label id="hcal" title="Choisir un jour" style="position:relative;flex:0 0 auto;width:54px;height:46px;border:2px solid var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--card)">📅<input type="date" id="hday" min="'+isoDay(-90)+'" max="'+today()+'" value="'+(HDAY||today())+'" style="position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer"></label></div><div id="hback"></div><div id="hres"></div>';
@@ -636,7 +639,7 @@ function render(){
  var d=S.done[t.id]||{},c=cnt(t),n=t.stops.length,first=-1;
  var V=vord(t),pers=!!(S.ord&&S.ord[t.id])&&!(SHARED&&chief);for(var q=0;q<n;q++){if(!d[V[q]+1]){first=V[q];break}}
  hd.innerHTML='<a class="back" href="#">← Toutes les tournées</a><h1>🥖 '+X(t.name)+'</h1><div class="sub">'+(n&&c===n?"Tournée terminée, bravo ! 🎉":c+" / "+n+" arrêts")+'</div><div class="bar"><i style="width:'+(n?c/n*100:0)+'%"></i></div><div class="who"><span>👤 '+esc(S.pseudo)+'</span><span id="syn">'+(db?(syncOk===false?"⚠️ Suivi non envoyé":"🟢 Suivi envoyé"):"⚪ Suivi hors ligne")+'</span></div>';
- h='<div class="notes"><b>'+(t.depart!=null?(t.depart?"Départ : "+X(t.depart):""):"Départ : dépôt de Clermont-Ferrand")+'</b><div class="sub" style="margin-top:2px">'+(t.depart!=null?X(t.desc||""):X(String(t.sub).split(" · ")[1]||""))+'</div>'+((t.notes||[]).length?'<ul>'+t.notes.map(function(x){return "<li>"+LK(x)+"</li>"}).join("")+'</ul>':'')+'</div>'+(chief?'<button class="edb" style="margin:0 0 12px" data-tour="'+t.id+'">✏️ Modifier la tournée (titre, notes)</button><button class="edb" style="margin:0 0 12px" data-tdup="'+t.id+'">📑 Dupliquer en '+((t.cat||"weekend")==="semaine"?"week-end":"semaine")+'</button><button class="edb" id="shtog" style="margin:0 0 12px">'+(SHARED?"✅ Ordre pour tous activé · désactiver":"🔧 Changer l’ordre pour tout le monde")+'</button>':'');
+ h='<div class="notes"><b>'+(t.depart!=null?(t.depart?"Départ : "+X(t.depart):""):"Départ : dépôt de Clermont-Ferrand")+'</b><div class="sub" style="margin-top:2px">'+(t.depart!=null?X(t.desc||""):X(String(t.sub).split(" · ")[1]||""))+'</div>'+((t.notes||[]).length?'<ul>'+t.notes.map(function(x){return "<li>"+LK(x)+"</li>"}).join("")+'</ul>':'')+'</div>'+(chief?'<button class="edb" style="margin:0 0 12px" data-tour="'+t.id+'">✏️ Modifier la tournée (titre, notes)</button><button class="edb" style="margin:0 0 12px" data-tdup="'+t.id+'">📑 Dupliquer en '+((t.cat||"weekend")==="semaine"?"week-end":"semaine")+'</button><button class="edb" id="shtog" style="margin:0 0 12px">'+(SHARED?"✅ Ordre pour tous activé · désactiver":"🔧 Changer l’ordre pour tout le monde")+'</button>':'')+(chief?'<button class="edb" id="seltog" style="margin:0 0 12px">'+(SEL?"✖ Quitter la sélection":"☑️ Sélectionner des clients")+'</button>':'');
  if(LT!==t.id){LT=t.id;TQ="";RM.z=0;MAP.z=1;MAP.ox=0;MAP.oy=0}
  h+=riskHtml(t);if(chief)h+=clipBar();
  h+='<input class="in" id="qt" placeholder="🔎 Chercher un client de cette tournée" value="'+esc(TQ)+'" autocomplete="off" style="margin:0 0 10px"><button class="edb" id="mtog" style="margin:0 0 10px">🗺️ '+(MAP.open?"Masquer la carte":"Carte des clients")+'</button>'+(MAP.open?'<div id="mapw" style="margin-bottom:12px"></div>':'');
@@ -814,6 +817,25 @@ function suiviHead(){var h=document.getElementById("sdlbl"),c=document.getElemen
  if(i)i.value=SDAY||today()}
 document.addEventListener("change",function(e){if(!e.target||e.target.id!=="sday")return;var v=e.target.value;SDAY=(v&&v!==today())?v:null;suiviFilter();suiviHead();suiviPaint()});
 document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#stoday")){SDAY=null;suiviFilter();suiviHead();suiviPaint()}});
+var SEL=null;
+function selUpd(){var on=!!SEL;document.querySelectorAll(".stop").forEach(function(c){var i=+c.id.slice(1)-1;c.classList.toggle("sel",on);c.classList.toggle("selon",on&&SEL.a.indexOf(i)>=0)});
+ var ap=document.getElementById("app");if(ap)ap.style.paddingBottom=on?"90px":"";
+ var b=document.getElementById("selbar");if(!on){if(b)b.remove();return}
+ if(!b){b=document.createElement("div");b.id="selbar";document.body.appendChild(b)}
+ b.innerHTML='<button class="p" id="selno" style="background:none;color:var(--text);border:2px solid var(--line)">Annuler</button><button class="p" id="selcp" style="background:#7c6cf0;color:#fff;'+(SEL.a.length?'':'opacity:.5')+'">📋 Copier ('+SEL.a.length+')</button><button class="p" id="seldel" style="background:#c0392b;color:#fff;'+(SEL.a.length?'':'opacity:.5')+'">🗑 Supprimer ('+SEL.a.length+')</button>'}
+function delMulti(tid,idx){var t=TOURS.find(function(x){return x.id===tid});if(!t||!chief)return;idx=idx.slice().sort(function(a,b){return a-b}).filter(function(i){return t.stops[i]});if(!idx.length)return;
+ var gone=idx.map(function(i){return {i:i,s:t.stops[i]}}),tnm=t.name,n=gone.length;
+ var tp=db?Promise.all(gone.map(function(g){return db.collection("clientTrash").add({tour:tid,tourName:tnm,name:g.s[0],stop:JSON.stringify(g.s),idx:g.i,by:uid||"",byName:S.pseudo||"",at:nowIso()}).catch(function(){return null})})):Promise.resolve([]);
+ for(var q=idx.length-1;q>=0;q--)t.stops.splice(idx[q],1);
+ SEL=null;
+ saveTour(t).then(function(){render();utShow("🗑 "+n+" client"+(n>1?"s":"")+" supprimé"+(n>1?"s":""),function(){var tt=TOURS.find(function(x){return x.id===tid});if(!tt){msg("La tournée n’existe plus.");return}tt.stops=tt.stops||[];gone.forEach(function(g){tt.stops.splice(Math.min(g.i,tt.stops.length),0,g.s)});saveTour(tt).then(function(){tp.then(function(rs){(rs||[]).forEach(function(r){if(r&&r.delete)r.delete().catch(function(){})})});render();msg(n>1?"Clients remis dans la tournée.":"Client remis dans la tournée.")})})})}
+document.addEventListener("click",function(e){if(!SEL)return;var t=e.target;if(!t.closest||t.closest("#selbar,#cf,#ut,#globalMenu,#globalMenuBtn,.back,#seltog"))return;var c=t.closest(".stop");if(c){e.preventDefault();e.stopPropagation();var i=+c.id.slice(1)-1,j=SEL.a.indexOf(i);if(j<0)SEL.a.push(i);else SEL.a.splice(j,1);selUpd()}},true);
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("#seltog,#selno,#seldel,#selcp");if(!t)return;
+ if(t.id==="seltog"){var c0=cur();if(!c0||!chief)return;SEL=SEL?null:{t:c0.id,a:[]};render();return}
+ if(t.id==="selno"){SEL=null;render();return}
+ if(!SEL||!SEL.a.length){msg("Touche d’abord les clients à sélectionner.");return}
+ if(t.id==="selcp"){var ct=cur();if(!ct)return;var k=0;SEL.a.slice().sort(function(a,b){return a-b}).forEach(function(i){var cs=ct.stops[i];if(cs&&!inClip(ct,cs)){toggleClip(ct,cs);k++}});SEL=null;render();msg(k?k+" client"+(k>1?"s":"")+" copié"+(k>1?"s":"")+". Ouvre une autre tournée pour coller.":"Ces clients étaient déjà copiés.");return}
+ var tid=SEL.t,ids=SEL.a.slice(),n=ids.length;askConfirm("Supprimer "+n+" client"+(n>1?"s":"")+" de la tournée ? "+(n>1?"Ils iront":"Il ira")+" dans la corbeille pendant 90 jours.","Supprimer",function(){delMulti(tid,ids)})});
 var HDAY=null;
 function histoPaint(){var el=document.getElementById("hres"),c=document.getElementById("hcal"),b=document.getElementById("hback"),l=document.getElementById("hlbl"),i=document.getElementById("hday");if(!el)return;
  var o="",last="";Object.keys(S.hist||{}).map(function(k){return S.hist[k]}).filter(function(r){return !HDAY||r.date===HDAY}).sort(function(a,b){return (b.date+(b.startedAt||"")).localeCompare(a.date+(a.startedAt||""))}).forEach(function(r){if(r.date!==last){last=r.date;o+='<div class="day">'+(HDAY?esc(dLong(r.date)):esc(r.date))+'</div>'}o+=row(r)});
