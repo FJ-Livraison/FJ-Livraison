@@ -208,7 +208,7 @@ function sync(t){
  if(!db||!uid||!S.pseudo)return;var l=S.logs[t.id];if(!l)return;
  S.hist=S.hist||{};
  S.hist[S.date+"_"+t.id]={date:S.date,tour:t.id,tourName:t.name,pseudo:S.pseudo,names:(function(){var nm={};Object.keys(l.stops||{}).forEach(function(k){var sx=t.stops[k-1];if(sx)nm[k]=unesc(sx[0])});return nm})(),startedAt:l.startedAt,lastAt:l.lastAt||l.startedAt,done:cnt(t),total:t.stops.length,stops:l.stops||{}};
- var cut=new Date(Date.now()-60*864e5),lim=cut.getFullYear()+"-"+pad(cut.getMonth()+1)+"-"+pad(cut.getDate());
+ var cut=new Date(Date.now()-90*864e5),lim=cut.getFullYear()+"-"+pad(cut.getMonth()+1)+"-"+pad(cut.getDate());
  Object.keys(S.hist).forEach(function(k){if(S.hist[k].date<lim)delete S.hist[k]});
  save();
  q=q.then(function(){var ref=db.doc("logs/"+uid);
@@ -406,6 +406,7 @@ function mapSheet(i){var t=cur();if(!t)return;var s=t.stops[i],d=document.create
  d.innerHTML='<div class="cfb"><p><b>'+X(s[0])+'</b>'+(s[8]?'<br><span class="sub">📍 '+X(s[8])+'</span>':'')+'</p><div class="btns">'+nav(s)+'</div><div class="btns" style="margin-top:8px"><button class="p" id="mgo" style="background:none;color:var(--text);border:2px solid var(--line)">Voir la fiche</button><button class="p" id="mxx" style="background:none;color:var(--text);border:2px solid var(--line)">Fermer</button></div></div>';document.body.appendChild(d);
  d.querySelector("#mxx").onclick=function(){d.remove()};
  d.querySelector("#mgo").onclick=function(){d.remove();mapFs(false);var c=document.getElementById("s"+(i+1));if(c){c.style.display="";c.scrollIntoView({block:"start"})}}}
+var SALL=null,SDAY=null;
 var LASTH={},TRASH=[],CTN=0,CTNW=0,CTNL=null,NT={rc:null,eq:null},NTW={rc:0,eq:0};
 function watchCTN(){if(CTNW||!db||!adm())return;CTNW=1;db.collection("clientTrash").onSnapshot(function(sn){CTN=sn.docs.length;CTNL=sn.docs.map(function(d){return {id:d.id,by:d.data().by||""}});if(ready&&!E&&!ET)render()},function(){CTNW=0})}
 
@@ -557,7 +558,8 @@ function render(){
   hd.innerHTML='<h1>🥖 Tournées de nuit</h1><div class="sub">Bienvenue</div>';
   app.innerHTML='<p><b>Comment tu t’appelles ?</b><br><span class="sub">Ton pseudo sera enregistré sur ce téléphone et associé à tes tournées.</span></p><input class="in" id="ps" maxlength="30" placeholder="Prénom ou pseudo" autocomplete="off"><button class="go" id="okp">Commencer</button>';return}
  var id=location.hash.slice(1),t=TOURS.find(function(x){return x.id===id});
- if(SUNSUB&&id!=="suivi"){SUNSUB();SUNSUB=null;SDATA=null}
+ if(SUNSUB&&id!=="suivi"){SUNSUB();SUNSUB=null;SDATA=null;SALL=null}
+ if(id!=="suivi")SDAY=null;
  if(id==="histo"){
   hd.innerHTML='<a class="back" href="#">← Toutes les tournées</a><h1>📅 Mon historique</h1><div class="sub">Tes tournées des derniers jours</div>';
   var o="",last="";Object.keys(S.hist||{}).map(function(k){return S.hist[k]}).sort(function(a,b){return (b.date+(b.startedAt||"")).localeCompare(a.date+(a.startedAt||""))}).forEach(function(r){if(r.date!==last){last=r.date;o+='<div class="day">'+esc(r.date)+'</div>'}o+=row(r)});
@@ -611,10 +613,10 @@ function render(){
    document.getElementById("rl").innerHTML=o||"Rien pour l’instant."},function(){document.getElementById("rl").textContent="Impossible de charger les informations."});
   return}
  if(id==="suivi"&&(chief||dock)){
-  hd.innerHTML='<a class="back" href="#">← Toutes les tournées</a><h1>🔒 Suivi des tournées</h1><div class="sub">En direct · journée du '+esc(today())+' · réservé aux chefs de quai, éditeurs et à l’admin</div>';
-  app.innerHTML='<input class="in" id="sq" placeholder="🔎 Nom du chauffeur ou de la tournée" autocomplete="off" style="margin:0 0 10px"><div id="sres" class="sub">Chargement…</div>';
-  if(!SUNSUB&&db)SUNSUB=db.collection("logs").limit(300).onSnapshot(function(snap){SDATA=[];snap.docs.forEach(function(x){var e=(x.data()||{}).entries||{};Object.keys(e).forEach(function(k){var r=e[k];if(r&&r.date===today())SDATA.push(r)})});suiviPaint()},function(){var el=document.getElementById("sres");if(el)el.textContent="Impossible de lire le suivi."});
-  else suiviPaint();
+  hd.innerHTML='<a class="back" href="#">← Toutes les tournées</a><h1>🔒 Suivi des tournées</h1><div class="sub" id="sdlbl"></div>';
+  app.innerHTML='<div style="display:flex;gap:8px;margin:0 0 10px;align-items:stretch"><input class="in" id="sq" placeholder="🔎 Nom du chauffeur ou de la tournée" autocomplete="off" style="margin:0;flex:1;min-width:0"><label id="scal" title="Choisir un jour" style="position:relative;flex:0 0 auto;width:54px;border:2px solid var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--card)">📅<input type="date" id="sday" min="'+isoDay(-90)+'" max="'+today()+'" value="'+(SDAY||today())+'" style="position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer"></label></div><div id="sback"></div><div id="sres" class="sub">Chargement…</div>';suiviHead();
+  if(!SUNSUB&&db)SUNSUB=db.collection("logs").limit(300).onSnapshot(function(snap){SALL=[];snap.docs.forEach(function(x){var e=(x.data()||{}).entries||{};Object.keys(e).forEach(function(k){var r=e[k];if(r&&r.date)SALL.push(r)})});suiviFilter();suiviPaint()},function(){var el=document.getElementById("sres");if(el)el.textContent="Impossible de lire le suivi."});
+  else{suiviFilter();suiviPaint()}
   return}
  if(!t){
   hd.innerHTML='<h1>🥖 Tournées de nuit</h1><div class="sub">Choisissez votre tournée · remise à zéro chaque jour à 0 h 00</div>'+who();
@@ -737,7 +739,7 @@ function suiviExtra(r){var t=TOURS.find(function(x){return x.id===r.tour});if(!t
  if(dl)o+='<br>⏱ '+dlTxt(dl.d)+' par rapport au planning';
  var ts=Object.keys(sm).map(function(k){return sm[k]}).sort();
  if(r.done===r.total&&ts.length>1){var du=Math.round((new Date(ts[ts.length-1])-new Date(ts[0]))/60000);o+='<br>🏁 Tournée faite en '+Math.floor(du/60)+' h '+pad(du%60)}
- risks(t,sm).list.forEach(function(x){o+='<br>⚠️ <b>'+esc(unesc(x.s[0]))+'</b> : impératif '+winTxt(x)+', arrivée estimée '+m2t(x.est)+(x.over>0?' (+'+x.over+' min)':'')});
+ if(r.date===today())risks(t,sm).list.forEach(function(x){o+='<br>⚠️ <b>'+esc(unesc(x.s[0]))+'</b> : impératif '+winTxt(x)+', arrivée estimée '+m2t(x.est)+(x.over>0?' (+'+x.over+' min)':'')});
  return o}
 function tnote(s){var tx=String(s[12]||"").trim();if(!tx)return"";var u=String(s[13]||"");if(u&&today()>u)return"";return '<div class="tnote">📌 '+X(tx)+(u?' <span class="sub">(jusqu’au '+u.slice(8,10)+'/'+u.slice(5,7)+')</span>':'')+'</div>'}
 var UT=null;
@@ -802,12 +804,22 @@ function backup(){msg("Sauvegarde en cours…");var keys={};TOURS.forEach(functi
  (function nxt(){if(i>=ks.length){fin();return}var k=ks[i++];db.doc("photos/"+k.slice(3)).get().then(function(sn){if(sn.exists)ph[k]=sn.data().d;nxt()},function(){nxt()})})()}
 function onl(){var b=document.getElementById("off");if(!b){b=document.createElement("div");b.id="off";b.textContent="📡 Hors ligne : ce que tu coches est gardé sur ton téléphone et sera envoyé au retour du réseau.";document.body.appendChild(b)}b.style.display=navigator.onLine?"none":"block"}
 function newCode(){var cs="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",c="",i;for(i=0;i<10;i++)c+=cs.charAt(Math.floor(Math.random()*cs.length));return c}
+function isoDay(off){var d=new Date(Date.now()+off*864e5);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function dLong(d){try{var t=new Date(d+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});return t.charAt(0).toUpperCase()+t.slice(1)}catch(e){return d}}
+function suiviFilter(){if(!SALL){SDATA=null;return}var d=SDAY||today();SDATA=SALL.filter(function(r){return r.date===d})}
+function suiviHead(){var h=document.getElementById("sdlbl"),c=document.getElementById("scal"),b=document.getElementById("sback"),i=document.getElementById("sday");
+ if(h)h.textContent=(SDAY?"Historique · "+dLong(SDAY):"En direct · journée du "+today())+" · réservé aux chefs de quai, éditeurs et à l’admin";
+ if(c){c.style.background=SDAY?"var(--fill)":"var(--card)";c.style.borderColor=SDAY?"var(--fill)":"var(--line)"}
+ if(b)b.innerHTML=SDAY?'<button class="sm" id="stoday" style="margin:0 0 10px">↩︎ Revenir à aujourd’hui (en direct)</button>':"";
+ if(i)i.value=SDAY||today()}
+document.addEventListener("change",function(e){if(!e.target||e.target.id!=="sday")return;var v=e.target.value;SDAY=(v&&v!==today())?v:null;suiviFilter();suiviHead();suiviPaint()});
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#stoday")){SDAY=null;suiviFilter();suiviHead();suiviPaint()}});
 function suiviPaint(){var el=document.getElementById("sres"),qi=document.getElementById("sq");if(!el)return;if(!SDATA){el.textContent="Chargement…";return}
  var q=nrm(qi?qi.value.trim():""),ev=[];
  SDATA.forEach(function(r){var tr=TOURS.find(function(x){return x.id===r.tour});Object.keys(r.stops||{}).forEach(function(k){var nm=(r.names&&r.names[k])||(tr&&tr.stops[k-1]?unesc(tr.stops[k-1][0]):"Client "+k);ev.push({at:r.stops[k],client:nm,pseudo:r.pseudo||"",tour:r.tourName||(tr&&tr.name)||""})})});
  ev.sort(function(a,b){return String(b.at).localeCompare(String(a.at))});
  if(!q){var sm=SDATA.filter(function(r){return r.done>0}).sort(function(a,b){return String(b.lastAt||"").localeCompare(String(a.lastAt||""))});
-  el.className="";el.innerHTML=sm.length?sm.map(function(r){var last=ev.filter(function(e){return e.tour===r.tourName&&e.pseudo===r.pseudo})[0];return '<div class="row" data-sq="'+esc(r.tourName)+'"><b>'+esc(r.tourName)+'</b> · '+esc(r.pseudo)+'<br>'+esc(r.done)+' / '+esc(r.total)+' clients'+(last?' · dernier : <b>'+esc(last.client)+'</b> à '+hh(last.at):'')+(r.done===r.total?' ✓':'')+suiviExtra(r)+'</div>'}).join(""):'<div class="sub">Personne n’a encore validé de client aujourd’hui.</div>';return}
+  el.className="";el.innerHTML=sm.length?sm.map(function(r){var last=ev.filter(function(e){return e.tour===r.tourName&&e.pseudo===r.pseudo})[0];return '<div class="row" data-sq="'+esc(r.tourName)+'"><b>'+esc(r.tourName)+'</b> · '+esc(r.pseudo)+'<br>'+esc(r.done)+' / '+esc(r.total)+' clients'+(last?' · dernier : <b>'+esc(last.client)+'</b> à '+hh(last.at):'')+(r.done===r.total?' ✓':'')+suiviExtra(r)+'</div>'}).join(""):'<div class="sub">'+(SDAY?'Aucune tournée enregistrée ce jour-là.':'Personne n’a encore validé de client aujourd’hui.')+'</div>';return}
  var rs=ev.filter(function(e){return nrm(e.pseudo).indexOf(q)>=0||nrm(e.tour).indexOf(q)>=0});
  el.className="";el.innerHTML=rs.length?rs.map(function(e){return '<div class="row"><b>'+esc(e.client)+'</b> · '+hh(e.at)+'<br><span class="sub">'+esc(e.pseudo)+' · '+esc(e.tour)+'</span></div>'}).join(""):'<div class="sub">Aucun résultat pour cette recherche.</div>'}
 function setRole(id,r){if((r==="cf"||r==="ad")&&!owner)return;[EDS,DOCK,CHEFS,ADMINS].forEach(function(a){var k=a.indexOf(id);if(k>=0&&((a!==CHEFS&&a!==ADMINS)||owner))a.splice(k,1)});if(r==="ed")EDS.push(id);if(r==="dk")DOCK.push(id);if(r==="cf"&&owner)CHEFS.push(id);if(r==="ad"&&owner)ADMINS.push(id);var ps=[db.doc("config/editors").set({ids:EDS}),db.doc("config/dock").set({ids:DOCK})];if(owner){ps.push(db.doc("config/chefs").set({ids:CHEFS}));ps.push(db.doc("config/admins").set({ids:ADMINS}))}
