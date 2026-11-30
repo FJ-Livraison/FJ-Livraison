@@ -338,12 +338,12 @@ function dgUpd(){var D=DG;if(!D||!D.on)return;D.card.style.transform="translateY
  cs.forEach(function(c,j){if(j===D.i)return;o.push(c);var r=c.getBoundingClientRect();if(r.top+r.height/2<mid)n++});D.to=n;
  var ln=document.getElementById("dl");if(!ln){ln=document.createElement("div");ln.id="dl";document.body.appendChild(ln)}
  ln.style.top=(n<o.length?o[n].getBoundingClientRect().top-6:o[o.length-1].getBoundingClientRect().bottom+3)+"px";
- D.sp=D.cy<130?-14:D.cy>innerHeight-130?14:0}
+ D.sp=D.cy<130?-(14+Math.min(1,(130-D.cy)/110)*42):D.cy>innerHeight-130?(14+Math.min(1,(D.cy-(innerHeight-130))/110)*42):0}
 function dgEnd(e){var D=DG;if(!D||(e&&e.pointerId!==D.id))return;clearTimeout(D.tm);clearInterval(D.iv);DG=null;var ln=document.getElementById("dl");if(ln)ln.remove();D.card.style.transform="";D.card.classList.remove("lift");if(D.on&&D.to!=null&&D.to!==D.i){if(SHARED&&chief)moveStop(D.t,D.i,D.to);else movePers(D.t,D.i,D.to)}}
 document.addEventListener("pointerdown",function(e){var g=e.target.closest&&e.target.closest(".grip"),t=cur();if(!g||!t||SEL)return;
  var D=DG={card:g.closest(".stop"),i:+g.dataset.grip,t:t,x:e.clientX,y:e.clientY,y0:e.clientY,cy:e.clientY,on:0,id:e.pointerId,sc:window.scrollY};
  try{g.setPointerCapture(e.pointerId)}catch(x){}
- D.tm=setTimeout(function(){if(DG!==D)return;D.on=1;D.card.classList.add("lift");if(navigator.vibrate)navigator.vibrate(30);D.iv=setInterval(function(){if(D.sp){window.scrollBy(0,D.sp);dgUpd()}},16);dgUpd()},300)});
+ D.tm=setTimeout(function(){if(DG!==D)return;D.on=1;D.card.classList.add("lift");if(navigator.vibrate)navigator.vibrate(30);D.iv=setInterval(function(){if(D.sp){window.scrollBy(0,D.sp);dgUpd()}},16);dgUpd()},200)});
 document.addEventListener("pointermove",function(e){var D=DG;if(!D||e.pointerId!==D.id)return;D.cy=e.clientY;if(!D.on){if(Math.abs(e.clientX-D.x)>10||Math.abs(e.clientY-D.y)>10){clearTimeout(D.tm);DG=null}return}e.preventDefault();dgUpd()});
 document.addEventListener("pointerup",dgEnd);document.addEventListener("pointercancel",dgEnd);
 document.addEventListener("contextmenu",function(e){if(e.target.closest&&e.target.closest(".grip"))e.preventDefault()});
