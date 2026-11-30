@@ -639,7 +639,7 @@ function render(){
  var d=S.done[t.id]||{},c=cnt(t),n=t.stops.length,first=-1;
  var V=vord(t),pers=!!(S.ord&&S.ord[t.id])&&!(SHARED&&chief);for(var q=0;q<n;q++){if(!d[V[q]+1]){first=V[q];break}}
  hd.innerHTML='<a class="back" href="#">← Toutes les tournées</a><h1>🥖 '+X(t.name)+'</h1><div class="sub">'+(n&&c===n?"Tournée terminée, bravo ! 🎉":c+" / "+n+" arrêts")+'</div><div class="bar"><i style="width:'+(n?c/n*100:0)+'%"></i></div><div class="who"><span>👤 '+esc(S.pseudo)+'</span><span id="syn">'+(db?(syncOk===false?"⚠️ Suivi non envoyé":"🟢 Suivi envoyé"):"⚪ Suivi hors ligne")+'</span></div>';
- h='<div class="notes"><b>'+(t.depart!=null?(t.depart?"Départ : "+X(t.depart):""):"Départ : dépôt de Clermont-Ferrand")+'</b><div class="sub" style="margin-top:2px">'+(t.depart!=null?X(t.desc||""):X(String(t.sub).split(" · ")[1]||""))+'</div>'+((t.notes||[]).length?'<ul>'+t.notes.map(function(x){return "<li>"+LK(x)+"</li>"}).join("")+'</ul>':'')+'</div>'+(chief?'<button class="edb" style="margin:0 0 12px" data-tour="'+t.id+'">✏️ Modifier la tournée (titre, notes)</button><button class="edb" style="margin:0 0 12px" data-tdup="'+t.id+'">📑 Dupliquer en '+((t.cat||"weekend")==="semaine"?"week-end":"semaine")+'</button><button class="edb" id="shtog" style="margin:0 0 12px">'+(SHARED?"✅ Ordre pour tous activé · désactiver":"🔧 Changer l’ordre pour tout le monde")+'</button>':'')+(chief?'<button class="edb" id="seltog" style="margin:0 0 12px">'+(SEL?"✖ Quitter la sélection":"☑️ Sélectionner des clients")+'</button>':'');
+ h='<div class="notes"><b>'+(t.depart!=null?(t.depart?"Départ : "+X(t.depart):""):"Départ : dépôt de Clermont-Ferrand")+'</b><div class="sub" style="margin-top:2px">'+(t.depart!=null?X(t.desc||""):X(String(t.sub).split(" · ")[1]||""))+'</div>'+((t.notes||[]).length?'<ul>'+t.notes.map(function(x){return "<li>"+LK(x)+"</li>"}).join("")+'</ul>':'')+'</div>'+(chief?'<button class="edb" style="margin:0 0 12px" data-tour="'+t.id+'">✏️ Modifier la tournée (titre, notes)</button><button class="edb" style="margin:0 0 12px" data-tdup="'+t.id+'">📑 Dupliquer en '+((t.cat||"weekend")==="semaine"?"week-end":"semaine")+'</button><button class="edb" id="shtog" style="margin:0 0 12px">'+(SHARED?"✅ Ordre pour tous activé · désactiver":"🔧 Changer l’ordre pour tout le monde")+'</button>':'')+gpsBtn()+(chief?'<button class="edb" id="seltog" style="margin:0 0 12px">'+(SEL?"✖ Quitter la sélection":"☑️ Sélectionner des clients")+'</button>':'');
  if(LT!==t.id){LT=t.id;TQ="";RM.z=0;MAP.z=1;MAP.ox=0;MAP.oy=0}
  h+=riskHtml(t);if(chief)h+=clipBar();
  h+='<input class="in" id="qt" placeholder="🔎 Chercher un client de cette tournée" value="'+esc(TQ)+'" autocomplete="off" style="margin:0 0 10px"><button class="edb" id="mtog" style="margin:0 0 10px">🗺️ '+(MAP.open?"Masquer la carte":"Carte des clients")+'</button>'+(MAP.open?'<div id="mapw" style="margin-bottom:12px"></div>':'');
@@ -836,6 +836,20 @@ document.addEventListener("click",function(e){var t=e.target.closest&&e.target.c
  if(!SEL||!SEL.a.length){msg("Touche d’abord les clients à sélectionner.");return}
  if(t.id==="selcp"){var ct=cur();if(!ct)return;var k=0;SEL.a.slice().sort(function(a,b){return a-b}).forEach(function(i){var cs=ct.stops[i];if(cs&&!inClip(ct,cs)){toggleClip(ct,cs);k++}});SEL=null;render();msg(k?k+" client"+(k>1?"s":"")+" copié"+(k>1?"s":"")+". Ouvre une autre tournée pour coller.":"Ces clients étaient déjà copiés.");return}
  var tid=SEL.t,ids=SEL.a.slice(),n=ids.length;askConfirm("Supprimer "+n+" client"+(n>1?"s":"")+" de la tournée ? "+(n>1?"Ils iront":"Il ira")+" dans la corbeille pendant 90 jours.","Supprimer",function(){delMulti(tid,ids)})});
+function gpsName(a){return a==="waze"?"Waze":a==="maps"?"Maps":"Plans"}
+function gpsBtn(){var on=!!S.gps;return '<button class="edb" id="gpsauto" style="margin:0 0 12px;'+(on?'background:var(--fill);color:#232a38;border-color:var(--fill);font-weight:700':'')+'">🧭 GPS automatique : '+(on?'activé ('+gpsName(S.gps)+')':'désactivé')+'</button>'}
+function gpsDlg(){var d=document.createElement("div");d.id="cf";var cu=S.gps||S.gpsApp||"";
+ function b(a){return '<button class="p" data-ga="'+a+'" style="margin:0 0 8px;width:100%;'+(cu===a?'':'background:none;color:var(--text);border:2px solid var(--line)')+'">'+(a==="waze"?"🚗 Waze":a==="maps"?"🗺️ Maps":"🍎 Plans")+'</button>'}
+ d.innerHTML='<div class="cfb"><p><b>🧭 GPS automatique</b><br><span class="sub">Dès que tu valides un client, le GPS démarre vers le suivant. Choisis ton application par défaut :</span></p>'+b("waze")+b("maps")+(IS_AND?"":b("plans"))+(S.gps?'<button class="p" data-ga="off" style="margin:0 0 8px;width:100%;background:#c0392b;color:#fff">Désactiver le GPS automatique</button>':'')+'<button class="p" data-ga="" style="width:100%;background:none;color:var(--text);border:2px solid var(--line)">Annuler</button></div>';
+ document.body.appendChild(d);
+ d.onclick=function(e){var x=e.target.closest("[data-ga]");if(!x){if(e.target===d)d.remove();return}var a=x.dataset.ga;d.remove();if(a==="off")S.gps="";else if(a){S.gps=a;S.gpsApp=a}else return;save();render();msg(S.gps?"GPS automatique activé : "+gpsName(S.gps)+".":"GPS automatique désactivé.")}}
+function gpsGo(s){var app=S.gps;if(!app||!s)return;var a=s[7]||"",ll=s[3]&&s[4]?s[3]+","+s[4]:"",q=encodeURIComponent(a||unesc(s[0])),u,pkg="";
+ if(app==="waze"){u=s[2]?"https://waze.com/ul/"+s[2]:"https://waze.com/ul?"+(ll?"ll="+ll:"q="+q)+"&navigate=yes";pkg="com.waze"}
+ else if(app==="maps"){u="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(ll||a||unesc(s[0]));pkg="com.google.android.apps.maps"}
+ else u="https://maps.apple.com/?dirflg=d&daddr="+(ll||q);
+ msg("🧭 GPS vers "+unesc(s[0]));
+ if(IS_AND){location.href=ai(u,pkg)}else{var w=null;try{w=window.open(u,"_blank")}catch(x){}if(!w)location.href=u}}
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#gpsauto"))gpsDlg()});
 var HDAY=null;
 function histoPaint(){var el=document.getElementById("hres"),c=document.getElementById("hcal"),b=document.getElementById("hback"),l=document.getElementById("hlbl"),i=document.getElementById("hday");if(!el)return;
  var o="",last="";Object.keys(S.hist||{}).map(function(k){return S.hist[k]}).filter(function(r){return !HDAY||r.date===HDAY}).sort(function(a,b){return (b.date+(b.startedAt||"")).localeCompare(a.date+(a.startedAt||""))}).forEach(function(r){if(r.date!==last){last=r.date;o+='<div class="day">'+(HDAY?esc(dLong(r.date)):esc(r.date))+'</div>'}o+=row(r)});
@@ -902,7 +916,7 @@ document.addEventListener("click",function(e){
   if(S.done[t.id][k]){delete S.done[t.id][k];delete l.stops[k]}else{S.done[t.id][k]=1;l.stops[k]=new Date().toISOString()}
   l.lastAt=new Date().toISOString();save();sync(t);var y=window.scrollY;render();
   var nx=0,V2=vord(t);for(var i=0;i<V2.length;i++){if(!S.done[t.id][V2[i]+1]){nx=V2[i]+1;break}}
-  if(S.done[t.id][k]&&nx)(updSP(),document.getElementById("s"+nx).scrollIntoView({behavior:"smooth",block:"start"}));else window.scrollTo(0,y);if(S.done[t.id][k])undoToast(t,k);if(S.done[t.id][k]&&!nx)endTour(t);return}
+  if(S.done[t.id][k]&&nx)(updSP(),document.getElementById("s"+nx).scrollIntoView({behavior:"smooth",block:"start"}));else window.scrollTo(0,y);if(S.done[t.id][k])undoToast(t,k);if(S.done[t.id][k]&&nx&&S.gps)gpsGo(t.stops[nx-1]);if(S.done[t.id][k]&&!nx)endTour(t);return}
  var ct=e.target.closest("[data-cat]");if(ct){S.cat=ct.dataset.cat;save();render();return}
  var fb=e.target.closest("[data-fav]");if(fb){S.fav=S.fav||{};var fid=fb.dataset.fav;if(S.fav[fid])delete S.fav[fid];else S.fav[fid]=1;favSave();render();return}
  var go=e.target.closest("[data-go]");if(go)GO=+go.dataset.go;
