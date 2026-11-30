@@ -843,12 +843,18 @@ function gpsDlg(){var d=document.createElement("div");d.id="cf";var cu=S.gps||S.
  d.innerHTML='<div class="cfb"><p><b>🧭 GPS automatique</b><br><span class="sub">Dès que tu valides un client, le GPS démarre vers le suivant. Choisis ton application par défaut :</span></p>'+b("waze")+b("maps")+(IS_AND?"":b("plans"))+(S.gps?'<button class="p" data-ga="off" style="margin:0 0 8px;width:100%;background:#c0392b;color:#fff">Désactiver le GPS automatique</button>':'')+'<button class="p" data-ga="" style="width:100%;background:none;color:var(--text);border:2px solid var(--line)">Annuler</button></div>';
  document.body.appendChild(d);
  d.onclick=function(e){var x=e.target.closest("[data-ga]");if(!x){if(e.target===d)d.remove();return}var a=x.dataset.ga;d.remove();if(a==="off")S.gps="";else if(a){S.gps=a;S.gpsApp=a}else return;save();render();msg(S.gps?"GPS automatique activé : "+gpsName(S.gps)+".":"GPS automatique désactivé.")}}
-function gpsGo(s){var app=S.gps;if(!app||!s)return;var a=s[7]||"",ll=s[3]&&s[4]?s[3]+","+s[4]:"",q=encodeURIComponent(a||unesc(s[0])),u,pkg="";
- if(app==="waze"){u=s[2]?"https://waze.com/ul/"+s[2]:"https://waze.com/ul?"+(ll?"ll="+ll:"q="+q)+"&navigate=yes";pkg="com.waze"}
- else if(app==="maps"){u="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(ll||a||unesc(s[0]));pkg="com.google.android.apps.maps"}
- else u="https://maps.apple.com/?dirflg=d&daddr="+(ll||q);
- msg("🧭 GPS vers "+unesc(s[0]));
- if(IS_AND){location.href=ai(u,pkg)}else{var w=null;try{w=window.open(u,"_blank")}catch(x){}if(!w)location.href=u}}
+function gpsGo(s){var app=S.gps;if(!app||!s)return;var a=s[7]||"",nm=unesc(s[0]),ll=s[3]&&s[4]?s[3]+","+s[4]:"",q=encodeURIComponent(a||nm),u,pkg="";
+ var g=(!ll&&s[2]&&/^h[0-9a-z]{5,11}$/i.test(s[2]))?gh(s[2].slice(1).toLowerCase()):null;if(g)ll=g[0]+","+g[1];
+ msg("🧭 GPS vers "+nm);
+ if(IS_AND){
+  if(app==="waze"){u=s[2]?"https://waze.com/ul/"+s[2]:"https://waze.com/ul?"+(ll?"ll="+ll:"q="+q)+"&navigate=yes";pkg="com.waze"}
+  else{u="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(ll||a||nm);pkg="com.google.android.apps.maps"}
+  location.href=ai(u,pkg);return}
+ /* iPhone : on ouvre directement l’application (pas de page web, donc rien à refermer au retour) */
+ if(app==="waze")u="waze://?"+(ll?"ll="+ll:"q="+q)+"&navigate=yes";
+ else if(app==="maps")u="comgooglemaps://?directionsmode=driving&daddr="+encodeURIComponent(ll||a||nm);
+ else u="maps://?dirflg=d&daddr="+(ll||q);
+ location.href=u}
 document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#gpsauto"))gpsDlg()});
 var HDAY=null;
 function histoPaint(){var el=document.getElementById("hres"),c=document.getElementById("hcal"),b=document.getElementById("hback"),l=document.getElementById("hlbl"),i=document.getElementById("hday");if(!el)return;
