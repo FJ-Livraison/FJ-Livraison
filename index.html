@@ -150,6 +150,19 @@ body.hasnb #app{padding-bottom:96px}
 <div id="photoFull" aria-hidden="true"><button id="photoFullClose" type="button" aria-label="Retour aux photos">✕</button><img id="photoFullImg" alt=""></div>
 <div id="pullRefresh" aria-hidden="true"><span class="pull-spinner"></span><span id="pullText">Tirer pour actualiser</span></div>
 <script>
+/* Retour à la page où l’on était (mémoire de 4 heures) */
+(function(){var K="fj-last",MAXH=4;
+ function sv(y){try{localStorage.setItem(K,JSON.stringify({h:location.hash,t:Date.now(),y:y==null?(window.scrollY||0):y}))}catch(e){}}
+ try{var v=JSON.parse(localStorage.getItem(K)||"null");
+  if(v&&!location.hash&&v.h&&v.h!=="#"&&Date.now()-v.t<MAXH*36e5){location.hash=v.h;
+   if(v.y>0){var tries=[300,900,1800,3000];tries.forEach(function(ms){setTimeout(function(){if(Math.abs((window.scrollY||0)-v.y)>5&&document.documentElement.scrollHeight>v.y)window.scrollTo(0,v.y)},ms)})}}}catch(e){}
+ window.addEventListener("hashchange",function(){sv(0)});
+ document.addEventListener("visibilitychange",function(){if(document.hidden)sv()});
+ window.addEventListener("pagehide",function(){sv()});
+ var tm=null;window.addEventListener("scroll",function(){if(tm)return;tm=setTimeout(function(){tm=null;sv()},800)},{passive:true});
+ sv();
+})();
+
 /* ===== CONNEXION AU SERVEUR (Firebase, gratuit) : colle ici tes 4 valeurs, voir les explications ===== */
 window.FB_CONFIG={apiKey:"AIzaSyASnH9ueUCkaPDT_oAxITUwlPlUfr5oNrw",authDomain:"fj-livraison-48317.firebaseapp.com",projectId:"fj-livraison-48317",storageBucket:"fj-livraison-48317.firebasestorage.app",messagingSenderId:"341623447872",appId:"1:341623447872:web:ed9910677a63b3219f9aa5"};
 window.PC={};
@@ -266,7 +279,7 @@ async function boot(){
     if(uid)db.doc("people/"+uid).set({at:new Date().toISOString(),name:S.pseudo||""},{merge:true}).catch(function(){});
     db.doc("config/dock").onSnapshot(function(sn){DOCK=(sn.exists&&sn.data().ids)||[];dock=DOCK.indexOf(uid)>=0;if(ready&&!E&&!ET)render()},function(){});
     db.doc("config/app").onSnapshot(function(sn){RELAY=(sn.exists&&sn.data().relay)||""},function(){});
-    if(!owner)db.doc("members/"+uid).onSnapshot(function(sn){if(!sn.exists&&!sn.metadata.fromCache&&window.FBX)FBX.logout().then(function(){location.reload()})},function(){});
+    if(!owner)db.doc("members/"+uid).onSnapshot(function(sn){if(!sn.exists&&!sn.metadata.fromCache&&window.FBX)FBX.logout().then(function(){location.reload()});var dd=sn.exists?sn.data():null;BLK=(dd&&dd.blocked===true)?{u:dd.blockUntil||""}:null;blkApply()},function(){});
     db.doc("config/admins").onSnapshot(function(sn){ADMINS=(sn.exists&&sn.data().ids)||[];var was=owner;owner=(ADMINID===uid)||ADMINS.indexOf(uid)>=0||(sn.metadata.fromCache&&was);chief=owner||chefR||EDS.indexOf(uid)>=0;watchCTN();watchNT();if(ready&&!E&&!ET)render()},function(){});
     db.doc("config/chefs").onSnapshot(function(sn){CHEFS=(sn.exists&&sn.data().ids)||[];chefR=CHEFS.indexOf(uid)>=0;chief=owner||chefR||EDS.indexOf(uid)>=0;watchCTN();watchNT();if(ready&&!E&&!ET)render()},function(){});
     db.doc("config/editors").onSnapshot(function(sn){EDS=(sn.exists&&sn.data().ids)||[];chief=owner||chefR||EDS.indexOf(uid)>=0;watchNT();if(ready&&!E&&!ET)render()},function(){});
@@ -578,9 +591,9 @@ function render(){
    o+='<div class="row"><b>💾 Sauvegarde des tournées</b><br><button class="sm" id="bkexp">Exporter (fichier)</button> <button class="sm" id="bkimp">Importer un fichier</button><input type="file" id="bkfile" accept=".json,application/json" style="display:none"><div class="sub" id="bkmsg">Exporte toutes les tournées et leurs photos dans un fichier à garder en lieu sûr. Importer remet les tournées du fichier (un fichier de départ peut aussi servir à remplir une base vide).</div></div>';
    o+='<div class="seg"><button data-et="ch"'+(etab==="ch"?' class="on"':'')+'>Chauffeurs</button><button data-et="dk"'+(etab==="dk"?' class="on"':'')+'>Chefs de quai</button><button data-et="ed"'+(etab==="ed"?' class="on"':'')+'>Éditeurs</button>'+(owner?'<button data-et="cf"'+(etab==="cf"?' class="on"':'')+'>Chefs</button><button data-et="ad"'+(etab==="ad"?' class="on"':'')+'>Admins</button>':'')+'</div>';
    var any=0;if(etab==="ad"&&ADMINID){any=1;o+='<div class="row"><b>'+X(ADMINID===uid?"Toi":((ps[ADMINID]&&ps[ADMINID].name)||"Admin principal"))+'</b> 👑<br><span class="sub">Admin principal : ne peut pas être retiré.</span></div>'}ids.forEach(function(id){var p=ps[id]||{},rl=ADMINS.indexOf(id)>=0?"ad":CHEFS.indexOf(id)>=0?"cf":EDS.indexOf(id)>=0?"ed":DOCK.indexOf(id)>=0?"dk":"ch",me=id===uid;if(me||id===ADMINID||rl!==etab)return;any=1;var m=MB[id],isM=m!==undefined,nm=p.name||(m&&m.name)||"Personne (nom indisponible)";
-    o+='<div class="row"><b>'+X(nm)+'</b>'+(isM?'':' <span class="sub">(sans compte)</span>')+'<br>';
+    o+='<div class="row"><b>'+X(nm)+'</b>'+(isM?'':' <span class="sub">(sans compte)</span>')+'<br>'+blkInfo(m);
     if(isM){if(!owner&&(rl==="cf"||rl==="ad"))o+='<span class="sub">Géré par l’admin.</span>';else{if(rl!=="ed")o+='<button class="sm" data-sr="ed|'+id+'">Rendre éditeur</button> ';if(rl!=="dk")o+='<button class="sm" data-sr="dk|'+id+'">Chef de quai</button> ';if(owner&&rl!=="cf")o+='<button class="sm" data-sr="cf|'+id+'">Nommer chef</button> ';if(rl!=="ch")o+='<button class="sm" data-sr="ch|'+id+'">Redevient chauffeur</button> ';
-     if(owner&&rl!=="ad")o+='<button class="sm" data-sr="ad|'+id+'">👑 Nommer admin</button> ';o+='<button class="sm" data-del="'+id+'" data-nm="'+esc(nm)+'" data-sl="'+esc(m.slug||FBX.slug(m.name||nm))+'" style="color:#c0392b">🗑 Supprimer</button>'}}
+     if(owner&&rl!=="ad")o+='<button class="sm" data-sr="ad|'+id+'">👑 Nommer admin</button> ';o+=(blkOn(m)?'<button class="sm" data-ub="'+id+'" data-nm="'+esc(nm)+'">🔓 Débloquer maintenant</button> <button class="sm" data-bk="'+id+'" data-nm="'+esc(nm)+'">🔒 Changer la date</button> ':'<button class="sm" data-bk="'+id+'" data-nm="'+esc(nm)+'">🔒 Bloquer l’accès</button> ')+'<button class="sm" data-del="'+id+'" data-nm="'+esc(nm)+'" data-sl="'+esc(m.slug||FBX.slug(m.name||nm))+'" style="color:#c0392b">🗑 Supprimer</button>'}}
     else o+='<span class="sub">Doit d’abord créer un compte.</span>';
     o+='</div>'});
    if(!any)o+='<div class="sub">Personne pour l’instant.</div>';
@@ -856,6 +869,29 @@ function gpsGo(s){var app=S.gps;if(!app||!s)return;var a=s[7]||"",nm=unesc(s[0])
  else u="maps://?dirflg=d&daddr="+(ll||q);
  location.href=u}
 document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#gpsauto"))gpsDlg()});
+var BLK=null;
+function blkOn(m){if(!m||m.blocked!==true)return false;return !m.blockUntil||new Date(m.blockUntil).getTime()>Date.now()}
+function blkInfo(m){return blkOn(m)?'<span class="sub" style="color:#ffb3a7;font-weight:700">🔒 Accès bloqué '+(m.blockUntil?'jusqu’au '+esc(dtf(m.blockUntil)):'jusqu’à nouvel ordre')+'</span><br>':''}
+function blkApply(){var on=!!BLK&&(!BLK.u||new Date(BLK.u).getTime()>Date.now()),o=document.getElementById("blk");
+ if(!on){if(o){o.remove();render()}return}
+ var txt=BLK.u?'Ton accès sera rétabli le <b>'+esc(dtf(BLK.u))+'</b>.':'Ton accès sera rétabli quand un chef ou l’admin le décidera.';
+ if(!o){o=document.createElement("div");o.id="blk";o.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;background:var(--bg);color:var(--text);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;overflow:auto";document.body.appendChild(o)}
+ o.innerHTML='<div style="max-width:420px"><div style="font-size:56px">🔒</div><h1 style="margin:8px 0">Accès suspendu</h1><p>Un chef ou l’admin a suspendu ton accès à l’application.<br>'+txt+'</p><button class="p" id="blkre" style="width:100%;margin:8px 0">Vérifier à nouveau</button><button class="p" id="blkout" style="width:100%;background:none;color:var(--text);border:2px solid var(--line)">Se déconnecter</button></div>'}
+setInterval(blkApply,15000);
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("#blkre,#blkout");if(!t)return;if(t.id==="blkre"){blkApply();msg("Toujours bloqué pour le moment.");return}if(window.FBX)FBX.logout().then(function(){location.reload()})});
+function dtl(ms){var d=new Date(ms);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())}
+function bkDlg(id,nm){var d=document.createElement("div");d.id="cf";
+ d.innerHTML='<div class="cfb"><p><b>🔒 Bloquer '+esc(nm)+'</b><br><span class="sub">Son compte et ses données sont conservés. Il ne pourra plus utiliser l’appli jusqu’au déblocage.</span></p><label class="sub">Date et heure de déblocage (laisser vide = jusqu’à nouvel ordre)</label><input class="in" type="datetime-local" id="bkdt" min="'+dtl(Date.now())+'" style="margin:6px 0"><div style="display:flex;gap:8px;margin:0 0 10px"><button class="sm" data-bq="1" style="flex:1">Demain 6 h</button><button class="sm" data-bq="7" style="flex:1">Dans 7 jours</button><button class="sm" data-bq="0" style="flex:1">Sans date</button></div><button class="p" data-bgo="1" style="width:100%;margin:0 0 8px;background:#c0392b;color:#fff">🔒 Bloquer</button><button class="p" data-bno="1" style="width:100%;background:none;color:var(--text);border:2px solid var(--line)">Annuler</button></div>';
+ document.body.appendChild(d);
+ d.onclick=function(e){var q=e.target.closest("[data-bq]"),i=document.getElementById("bkdt");
+  if(q){if(q.dataset.bq==="0")i.value="";else{var t=new Date();t.setDate(t.getDate()+(+q.dataset.bq));if(q.dataset.bq==="1")t.setHours(6,0,0,0);i.value=dtl(t.getTime())}return}
+  if(e.target.closest("[data-bno]")||e.target===d){d.remove();return}
+  if(e.target.closest("[data-bgo]")){var v=i.value,iso="";if(v){var ms=new Date(v).getTime();if(!(ms>Date.now())){msg("Choisis une date et une heure dans le futur.");return}iso=new Date(ms).toISOString()}
+   d.remove();bkSet(id,{blocked:true,blockUntil:iso,blockBy:S.pseudo||"",blockAt:nowIso()},iso?"🔒 "+nm+" bloqué jusqu’au "+dtf(iso)+".":"🔒 "+nm+" bloqué jusqu’à nouvel ordre.")}}}
+function bkSet(id,o,okMsg){if(!adm()||id===uid||id===ADMINID||!db)return;db.doc("members/"+id).set(o,{merge:true}).then(function(){msg(okMsg);render()},function(){msg("Refusé : vérifie les droits Firestore (voir message du support).")})}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-bk],[data-ub]");if(!b||!adm())return;
+ if(b.dataset.bk){bkDlg(b.dataset.bk,b.dataset.nm||"cette personne");return}
+ var nm=b.dataset.nm||"Cette personne";bkSet(b.dataset.ub,{blocked:false,blockUntil:""},"🔓 "+nm+" peut de nouveau utiliser l’appli.")});
 var HDAY=null;
 function histoPaint(){var el=document.getElementById("hres"),c=document.getElementById("hcal"),b=document.getElementById("hback"),l=document.getElementById("hlbl"),i=document.getElementById("hday");if(!el)return;
  var o="",last="";Object.keys(S.hist||{}).map(function(k){return S.hist[k]}).filter(function(r){return !HDAY||r.date===HDAY}).sort(function(a,b){return (b.date+(b.startedAt||"")).localeCompare(a.date+(a.startedAt||""))}).forEach(function(r){if(r.date!==last){last=r.date;o+='<div class="day">'+(HDAY?esc(dLong(r.date)):esc(r.date))+'</div>'}o+=row(r)});
